@@ -1,0 +1,766 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Hyperlocal Service Marketplace API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: providers
+    description: Service provider discovery
+  - name: categories
+    description: Service categories
+  - name: requests
+    description: Service requests and quotes
+  - name: bookings
+    description: Bookings, invoices and reviews
+  - name: favorites
+    description: Saved/favorite providers
+  - name: dashboard
+    description: Wow surfaces — summaries, recommendations, price stats
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [providers]
+      summary: List nearby service providers
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+          description: Filter by category slug
+        - in: query
+          name: search
+          schema: { type: string }
+          description: Free-text search across name and shop
+        - in: query
+          name: availability
+          schema: { type: string, enum: [available, busy, offline] }
+        - in: query
+          name: minRating
+          schema: { type: number, format: float }
+        - in: query
+          name: maxDistance
+          schema: { type: number, format: float }
+          description: Max distance in km
+        - in: query
+          name: sort
+          schema: { type: string, enum: [distance, rating, price, eta] }
+        - in: query
+          name: favoritesOnly
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Provider" }
+
+  /providers/{id}:
+    get:
+      operationId: getProvider
+      tags: [providers]
+      summary: Provider detail
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Provider detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderDetail" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /providers/{id}/reviews:
+    get:
+      operationId: listProviderReviews
+      tags: [providers]
+      summary: Reviews for a provider
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Review" }
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List service categories with stats
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Category" }
+
+  /requests:
+    get:
+      operationId: listRequests
+      tags: [requests]
+      summary: List service requests for the current user
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [open, quoted, booked, cancelled] }
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ServiceRequest" }
+    post:
+      operationId: createRequest
+      tags: [requests]
+      summary: Post a new service request (multi-quote)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRequestBody" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceRequest" }
+
+  /requests/{id}:
+    get:
+      operationId: getRequest
+      tags: [requests]
+      summary: Get a service request with its quotes
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Request with quotes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceRequestDetail" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /requests/{id}/accept:
+    post:
+      operationId: acceptQuote
+      tags: [requests]
+      summary: Accept a provider quote — creates a booking
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quoteId]
+              properties:
+                quoteId: { type: string }
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings for the current user
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [scheduled, in_progress, completed, cancelled] }
+      responses:
+        "200":
+          description: Bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Booking" }
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Book a provider directly (skip multi-quote)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateBookingBody" }
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Booking detail (with invoice)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Booking detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingDetail" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /bookings/{id}/complete:
+    post:
+      operationId: completeBooking
+      tags: [bookings]
+      summary: Mark a booking as completed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+
+  /bookings/{id}/review:
+    post:
+      operationId: reviewBooking
+      tags: [bookings]
+      summary: Leave a review for a completed booking
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateReviewBody" }
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Review" }
+
+  /favorites:
+    get:
+      operationId: listFavorites
+      tags: [favorites]
+      summary: List favorite providers
+      responses:
+        "200":
+          description: Favorites
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Provider" }
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add a provider to favorites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [providerId]
+              properties:
+                providerId: { type: string }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Provider" }
+
+  /favorites/{providerId}:
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove a provider from favorites
+      parameters:
+        - in: path
+          name: providerId
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Removed
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: User dashboard summary — active bookings, totals, savings
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardSummary" }
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent activity feed across requests and bookings
+      responses:
+        "200":
+          description: Activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ActivityItem" }
+
+  /dashboard/recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [dashboard]
+      summary: Smart service recommendations based on history
+      responses:
+        "200":
+          description: Recommendations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Recommendation" }
+
+  /dashboard/price-stats:
+    get:
+      operationId: getPriceStats
+      tags: [dashboard]
+      summary: Price transparency stats per category
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+          description: Optional category slug; if omitted returns stats for all categories
+      responses:
+        "200":
+          description: Price stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PriceStat" }
+
+  /dashboard/top-providers:
+    get:
+      operationId: getTopProviders
+      tags: [dashboard]
+      summary: Top-rated trending providers in the area
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, default: 5 }
+      responses:
+        "200":
+          description: Top providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Provider" }
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+
+    Availability:
+      type: string
+      enum: [available, busy, offline]
+
+    Provider:
+      type: object
+      required:
+        - id
+        - name
+        - shopName
+        - category
+        - categoryLabel
+        - rating
+        - reviewCount
+        - experienceYears
+        - distanceKm
+        - etaMinutes
+        - hourlyRate
+        - availability
+        - servicesCompleted
+        - verified
+        - profileImage
+        - shopAddress
+        - lat
+        - lng
+        - isFavorite
+        - bio
+        - tagline
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shopName: { type: string }
+        category: { type: string }
+        categoryLabel: { type: string }
+        rating: { type: number, format: float }
+        reviewCount: { type: integer }
+        experienceYears: { type: integer }
+        distanceKm: { type: number, format: float }
+        etaMinutes: { type: integer }
+        hourlyRate: { type: number, format: float }
+        availability: { $ref: "#/components/schemas/Availability" }
+        servicesCompleted: { type: integer }
+        verified: { type: boolean }
+        profileImage: { type: string }
+        shopAddress: { type: string }
+        lat: { type: number, format: float }
+        lng: { type: number, format: float }
+        isFavorite: { type: boolean }
+        bio: { type: string }
+        tagline: { type: string }
+
+    ProviderDetail:
+      allOf:
+        - $ref: "#/components/schemas/Provider"
+        - type: object
+          required: [services, gallery, recentReviews, completionRate, onTimeRate, responseTimeMinutes]
+          properties:
+            services:
+              type: array
+              items:
+                type: object
+                required: [name, price, unit]
+                properties:
+                  name: { type: string }
+                  price: { type: number, format: float }
+                  unit: { type: string }
+            gallery:
+              type: array
+              items: { type: string }
+            recentReviews:
+              type: array
+              items: { $ref: "#/components/schemas/Review" }
+            completionRate: { type: number, format: float }
+            onTimeRate: { type: number, format: float }
+            responseTimeMinutes: { type: integer }
+
+    Category:
+      type: object
+      required: [slug, label, description, icon, providerCount, averagePrice, lowestPrice, highestPrice, color]
+      properties:
+        slug: { type: string }
+        label: { type: string }
+        description: { type: string }
+        icon: { type: string }
+        providerCount: { type: integer }
+        averagePrice: { type: number, format: float }
+        lowestPrice: { type: number, format: float }
+        highestPrice: { type: number, format: float }
+        color: { type: string }
+
+    Review:
+      type: object
+      required: [id, customerName, rating, comment, createdAt, providerId, serviceLabel]
+      properties:
+        id: { type: string }
+        customerName: { type: string }
+        rating: { type: integer }
+        comment: { type: string }
+        createdAt: { type: string, format: date-time }
+        providerId: { type: string }
+        serviceLabel: { type: string }
+
+    Quote:
+      type: object
+      required: [id, providerId, providerName, shopName, profileImage, rating, reviewCount, price, etaMinutes, message, createdAt, distanceKm]
+      properties:
+        id: { type: string }
+        providerId: { type: string }
+        providerName: { type: string }
+        shopName: { type: string }
+        profileImage: { type: string }
+        rating: { type: number, format: float }
+        reviewCount: { type: integer }
+        price: { type: number, format: float }
+        etaMinutes: { type: integer }
+        message: { type: string }
+        createdAt: { type: string, format: date-time }
+        distanceKm: { type: number, format: float }
+
+    ServiceRequest:
+      type: object
+      required:
+        - id
+        - category
+        - categoryLabel
+        - title
+        - description
+        - urgency
+        - status
+        - createdAt
+        - quoteCount
+        - mediaUrls
+        - address
+        - budgetHint
+      properties:
+        id: { type: string }
+        category: { type: string }
+        categoryLabel: { type: string }
+        title: { type: string }
+        description: { type: string }
+        urgency: { type: string, enum: [now, today, this_week, flexible] }
+        status: { type: string, enum: [open, quoted, booked, cancelled] }
+        createdAt: { type: string, format: date-time }
+        quoteCount: { type: integer }
+        mediaUrls:
+          type: array
+          items: { type: string }
+        address: { type: string }
+        budgetHint: { type: string }
+
+    ServiceRequestDetail:
+      allOf:
+        - $ref: "#/components/schemas/ServiceRequest"
+        - type: object
+          required: [quotes]
+          properties:
+            quotes:
+              type: array
+              items: { $ref: "#/components/schemas/Quote" }
+
+    CreateRequestBody:
+      type: object
+      required: [category, title, description, urgency, address]
+      properties:
+        category: { type: string }
+        title: { type: string }
+        description: { type: string }
+        urgency: { type: string, enum: [now, today, this_week, flexible] }
+        address: { type: string }
+        mediaUrls:
+          type: array
+          items: { type: string }
+        budgetHint: { type: string }
+
+    Booking:
+      type: object
+      required:
+        - id
+        - providerId
+        - providerName
+        - shopName
+        - profileImage
+        - category
+        - categoryLabel
+        - status
+        - scheduledAt
+        - createdAt
+        - price
+        - address
+        - etaMinutes
+        - title
+      properties:
+        id: { type: string }
+        providerId: { type: string }
+        providerName: { type: string }
+        shopName: { type: string }
+        profileImage: { type: string }
+        category: { type: string }
+        categoryLabel: { type: string }
+        status: { type: string, enum: [scheduled, in_progress, completed, cancelled] }
+        scheduledAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        price: { type: number, format: float }
+        address: { type: string }
+        etaMinutes: { type: integer }
+        title: { type: string }
+
+    BookingDetail:
+      allOf:
+        - $ref: "#/components/schemas/Booking"
+        - type: object
+          required: [invoice, hasReview, timeline, guarantee]
+          properties:
+            invoice:
+              type: object
+              required: [number, items, subtotal, platformFee, tax, total, paymentMethod]
+              properties:
+                number: { type: string }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [label, amount]
+                    properties:
+                      label: { type: string }
+                      amount: { type: number, format: float }
+                subtotal: { type: number, format: float }
+                platformFee: { type: number, format: float }
+                tax: { type: number, format: float }
+                total: { type: number, format: float }
+                paymentMethod: { type: string }
+            hasReview: { type: boolean }
+            timeline:
+              type: array
+              items:
+                type: object
+                required: [label, at]
+                properties:
+                  label: { type: string }
+                  at: { type: string, format: date-time }
+            guarantee:
+              type: object
+              required: [coveredUntil, description]
+              properties:
+                coveredUntil: { type: string, format: date-time }
+                description: { type: string }
+
+    CreateBookingBody:
+      type: object
+      required: [providerId, scheduledAt, address, title]
+      properties:
+        providerId: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        address: { type: string }
+        title: { type: string }
+        notes: { type: string }
+
+    CreateReviewBody:
+      type: object
+      required: [rating, comment]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+
+    DashboardSummary:
+      type: object
+      required:
+        - greeting
+        - activeBookings
+        - openRequests
+        - completedThisMonth
+        - lifetimeSavings
+        - averageRatingGiven
+        - upcomingBooking
+      properties:
+        greeting: { type: string }
+        activeBookings: { type: integer }
+        openRequests: { type: integer }
+        completedThisMonth: { type: integer }
+        lifetimeSavings: { type: number, format: float }
+        averageRatingGiven: { type: number, format: float }
+        upcomingBooking:
+          oneOf:
+            - $ref: "#/components/schemas/Booking"
+            - type: "null"
+
+    ActivityItem:
+      type: object
+      required: [id, kind, title, description, at, icon]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [request, quote, booking, review, favorite] }
+        title: { type: string }
+        description: { type: string }
+        at: { type: string, format: date-time }
+        icon: { type: string }
+
+    Recommendation:
+      type: object
+      required: [id, title, reason, category, categoryLabel, dueIn, accentColor]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        reason: { type: string }
+        category: { type: string }
+        categoryLabel: { type: string }
+        dueIn: { type: string }
+        accentColor: { type: string }
+
+    PriceStat:
+      type: object
+      required: [category, categoryLabel, lowest, average, highest, samples, unit, trend]
+      properties:
+        category: { type: string }
+        categoryLabel: { type: string }
+        lowest: { type: number, format: float }
+        average: { type: number, format: float }
+        highest: { type: number, format: float }
+        samples: { type: integer }
+        unit: { type: string }
+        trend: { type: number, format: float }

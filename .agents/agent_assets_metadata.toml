@@ -1,0 +1,67 @@
+uploads = []
+
+[[generated]]
+id = "GQYvT-UCpKZjS7i7_3PZ4"
+uri = "file://artifacts/hyperlocal/public/providers/p_suresh_reddy.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "c3WBO3v_YltPe_8a05Y7d"
+uri = "file://artifacts/hyperlocal/public/providers/p_mohan_patel.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "jm0daNCZpvTWtF3KHl6GC"
+uri = "file://artifacts/hyperlocal/public/providers/p_priya_iyer.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "2ynZtRbaN03hwtjl_00YV"
+uri = "file://artifacts/hyperlocal/public/providers/p_karthik_rao.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "LiQdpht3XVrQklKA3trZe"
+uri = "file://artifacts/hyperlocal/public/providers/p_anitha_kumari.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "slysFte18gasSvBMokip3"
+uri = "file://artifacts/hyperlocal/public/providers/p_mahesh_gupta.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "f7A-TTcDt18WViNZHxKTJ"
+uri = "file://artifacts/hyperlocal/public/providers/p_lakshmi_devi.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "uToufU8C86q9eI__kWIUL"
+uri = "file://artifacts/hyperlocal/public/providers/p_ravi_kumar.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "isMFL4zvpkbB9lMErUNMO"
+uri = "file://artifacts/hyperlocal/public/providers/p_nisha_begum.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "jOdfpSm8ctb0lWVHXCtiQ"
+uri = "file://artifacts/hyperlocal/public/providers/p_vinay_shetty.png"
+type = "image"
+title = "generated_image"
+
+[[outputs]]
+id = "K7O9UbtwpyQMGzfgfqeJH"
+uri = "file://nearby-hyperlocal.tar.gz"
+type = "unspecified"
+title = "Nearby — Hyperlocal Services (source code)"
